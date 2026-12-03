@@ -4,17 +4,50 @@
 #
 # Licensed to the public under the Apache License 2.0.
 #
-# Background directory helper: free space, delete, and move an uploaded file
-# into /www/luci-static/brutal/background with a validated name.
+# Background directory helper (free space, delete, move an uploaded file into
+# /www/luci-static/brutal/background) and the theme updater. The updater talks
+# to the GitHub release API from the router, so it does not depend on the
+# browser being able to reach api.github.com, and it falls back to public
+# mirrors when GitHub itself is unreachable.
 
 . /usr/share/libubox/jshn.sh
+
+REPO='MinimaxFlora/luci-theme-brutal'
+API="https://api.github.com/repos/$REPO/releases/latest"
+JSDELIVR="https://data.jsdelivr.com/v1/packages/gh/$REPO"
+CHECK_CACHE='/tmp/brutal-update-check-v2.json'
+CHECK_TIME='/tmp/brutal-update-check-v2.time'
+CHECK_TTL=300
+LOCK='/tmp/brutal-update.lock'
 
 bg_dir='/www/luci-static/brutal/background'
 tmp='/tmp/brutal_background.tmp'
 allowed='jpg jpeg png gif webp mp4 webm'
 
+manager=''
+current=''
+latest=''
+release_url=''
+source=''
+theme_url=''
+app_url=''
+i18n_url=''
+theme_sha=''
+app_sha=''
+i18n_sha=''
+installable=0
+has_update=0
+
 status() {
 	printf '{"result":%s}\n' "$1"
+}
+
+fail() {
+	printf '{"result":%s,"message":"%s"}\n' "$1" "$(json_escape "$2")"
+}
+
+json_escape() {
+	printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr '\r\n\t' '   '
 }
 
 extension() {
@@ -28,47 +61,401 @@ valid_ext() {
 	return 1
 }
 
-case "$1" in
-list)
-	printf '%s\n' '{"avail":{},"remove":{"filename":""},"rename":{"newname":""}}'
-	;;
-call)
-	case "$2" in
-		avail|remove|rename) ;;
-		*) exit 1 ;;
-	esac
+detect_manager() {
+	if command -v apk >/dev/null 2>&1; then
+		manager='apk'
+	elif command -v opkg >/dev/null 2>&1; then
+		manager='opkg'
+	else
+		manager=''
+	fi
+}
 
-	case "$2" in
-		avail)
-			avail="$(df -Pk /www 2>/dev/null | awk 'NR==2{print $4}')"
-			case "$avail" in ''|*[!0-9]*) avail=0 ;; esac
-			printf '{"result":0,"avail":%s}\n' "$((avail * 1024))"
+installed_version() {
+	case "$manager" in
+		apk)
+			apk list --installed luci-theme-brutal 2>/dev/null |
+				sed -n 's/^luci-theme-brutal-\([0-9][^ ]*\).*/\1/p' |
+				head -n 1
 			;;
-		remove)
-			read -r input
-			json_load "$input" || { status 2; exit 0; }
-			json_get_var filename filename
-			case "$filename" in ''|.*|*/*|*..*) status 2; exit 0 ;; esac
-			valid_ext "$(extension "$filename")" || { status 2; exit 0; }
-			[ -f "$bg_dir/$filename" ] && [ ! -L "$bg_dir/$filename" ] || { status 2; exit 0; }
-			rm -f "$bg_dir/$filename" && status 0 || status 1
-			;;
-		rename)
-			read -r input
-			json_load "$input" || { status 2; exit 0; }
-			json_get_var newname newname
-			newname="$(basename "$newname")"
-			case "$newname" in ''|.*|*..*) status 2; exit 0 ;; esac
-			ext="$(extension "$newname")"
-			valid_ext "$ext" || { status 2; exit 0; }
-			[ -f "$tmp" ] || { status 2; exit 0; }
-			mkdir -p "$bg_dir" || { status 1; exit 0; }
-			dest="$bg_dir/$newname"
-			if [ -e "$dest" ]; then
-				dest="$bg_dir/${newname%.*}-$(date +%s).$ext"
-			fi
-			mv "$tmp" "$dest" && chmod 0644 "$dest" && status 0 || status 1
+		opkg)
+			opkg status luci-theme-brutal 2>/dev/null |
+				sed -n 's/^Version: *//p' |
+				head -n 1
 			;;
 	esac
-	;;
+}
+
+vercmp() {
+	awk -v a="$1" -v b="$2" 'BEGIN {
+		sub(/^v/, "", a); sub(/^v/, "", b)
+		sub(/-r[0-9]+$/, "", a); sub(/-r[0-9]+$/, "", b)
+		na = split(a, x, "."); nb = split(b, y, ".")
+		n = (na > nb) ? na : nb
+		for (i = 1; i <= n; i++) {
+			va = x[i] + 0; vb = y[i] + 0
+			if (va > vb) { print 1; exit }
+			if (va < vb) { print 2; exit }
+		}
+		print 0
+	}'
+}
+
+fetch() { # url dest timeout
+	[ -n "$1" ] || return 1
+	rm -f "$2"
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL --connect-timeout 8 -m "$3" -o "$2" "$1" 2>/dev/null
+	elif command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -q -T "$3" -O "$2" "$1" 2>/dev/null
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -T "$3" -O "$2" "$1" 2>/dev/null
+	else
+		return 1
+	fi
+	[ -s "$2" ]
+}
+
+cache_valid() {
+	[ -s "$CHECK_CACHE" ] && [ -s "$CHECK_TIME" ] || return 1
+	stamp=$(cat "$CHECK_TIME" 2>/dev/null)
+	case "$stamp" in ''|*[!0-9]*) return 1 ;; esac
+	now=$(date +%s)
+	[ $((now - stamp)) -lt $CHECK_TTL ] || return 1
+	[ "$(jsonfilter -i "$CHECK_CACHE" -e '@.current' 2>/dev/null)" = "$current" ]
+}
+
+load_cache() {
+	latest=$(jsonfilter -i "$CHECK_CACHE" -e '@.latest' 2>/dev/null)
+	release_url=$(jsonfilter -i "$CHECK_CACHE" -e '@.url' 2>/dev/null)
+	source=$(jsonfilter -i "$CHECK_CACHE" -e '@.source' 2>/dev/null)
+	theme_url=$(jsonfilter -i "$CHECK_CACHE" -e '@.theme_url' 2>/dev/null)
+	app_url=$(jsonfilter -i "$CHECK_CACHE" -e '@.app_url' 2>/dev/null)
+	i18n_url=$(jsonfilter -i "$CHECK_CACHE" -e '@.i18n_url' 2>/dev/null)
+	theme_sha=$(jsonfilter -i "$CHECK_CACHE" -e '@.theme_sha' 2>/dev/null)
+	app_sha=$(jsonfilter -i "$CHECK_CACHE" -e '@.app_sha' 2>/dev/null)
+	i18n_sha=$(jsonfilter -i "$CHECK_CACHE" -e '@.i18n_sha' 2>/dev/null)
+	installable=$(jsonfilter -i "$CHECK_CACHE" -e '@.installable' 2>/dev/null)
+	has_update=$(jsonfilter -i "$CHECK_CACHE" -e '@.has_update' 2>/dev/null)
+}
+
+try_api() { # label url
+	fetch "$2" "${work}/release.json" 22 || return 1
+	tag=$(jsonfilter -i "${work}/release.json" -e '@.tag_name' 2>/dev/null)
+	[ -n "$tag" ] || return 1
+	source="$1"
+	return 0
+}
+
+fetch_release_api() {
+	if try_api 'gh-proxy.com' "https://gh-proxy.com/$API"; then return 0; fi
+	if try_api 'github.com' "$API"; then return 0; fi
+	if try_api 'ghproxy.net' "https://ghproxy.net/$API"; then return 0; fi
+	return 1
+}
+
+fetch_release_jsdelivr() {
+	fetch "$JSDELIVR" "${work}/jsdelivr.json" 22 || return 1
+	versions=$(jsonfilter -i "${work}/jsdelivr.json" -e '@.versions[*].version' 2>/dev/null)
+	[ -n "$versions" ] || return 1
+	latest=''
+	for version in $versions; do
+		if [ -z "$latest" ] || [ "$(vercmp "$version" "$latest")" = '1' ]; then
+			latest="$version"
+		fi
+	done
+	[ -n "$latest" ] || return 1
+	tag="v$latest"
+	release_url="https://github.com/$REPO/releases/tag/$tag"
+	source='jsdelivr'
+	return 0
+}
+
+parse_assets() {
+	theme_url=''
+	app_url=''
+	i18n_url=''
+	theme_sha=''
+	app_sha=''
+	i18n_sha=''
+	jsonfilter -i "${work}/release.json" -e '@.assets[*].name' > "${work}/assets.names" 2>/dev/null || return 0
+	jsonfilter -i "${work}/release.json" -e '@.assets[*].browser_download_url' > "${work}/assets.urls" 2>/dev/null || return 0
+	jsonfilter -i "${work}/release.json" -e '@.assets[*].digest' > "${work}/assets.digests" 2>/dev/null || : > "${work}/assets.digests"
+
+	index=0
+	while IFS= read -r name; do
+		index=$((index + 1))
+		url=$(sed -n "${index}p" "${work}/assets.urls")
+		digest=$(sed -n "${index}p" "${work}/assets.digests")
+		case "$digest" in null) digest='' ;; esac
+		case "$name" in
+			*.apk) [ "$manager" = 'apk' ] || continue ;;
+			*.ipk) [ "$manager" = 'opkg' ] || continue ;;
+			*) continue ;;
+		esac
+		case "$url" in
+			https://github.com/*) ;;
+			*) continue ;;
+		esac
+		case "$name" in
+			luci-theme-brutal[-_]*) theme_url="$url"; theme_sha="$digest" ;;
+			luci-app-brutal-config[-_]*) app_url="$url"; app_sha="$digest" ;;
+			luci-i18n-brutal-config*) i18n_url="$url"; i18n_sha="$digest" ;;
+		esac
+	done < "${work}/assets.names"
+}
+
+do_check() {
+	detect_manager
+	current=$(installed_version)
+	has_update=0
+	latest=''
+	release_url=''
+	source=''
+	theme_url=''
+	app_url=''
+	i18n_url=''
+	theme_sha=''
+	app_sha=''
+	i18n_sha=''
+	installable=0
+
+	if ! fetch_release_api; then
+		if ! fetch_release_jsdelivr; then
+			fail 1 'network'
+			return 1
+		fi
+	else
+		tag=$(jsonfilter -i "${work}/release.json" -e '@.tag_name' 2>/dev/null)
+		latest=${tag#v}
+		release_url=$(jsonfilter -i "${work}/release.json" -e '@.html_url' 2>/dev/null)
+		[ -n "$release_url" ] || release_url="https://github.com/$REPO/releases/tag/$tag"
+		parse_assets
+		[ -n "$theme_url" ] && [ -n "$theme_sha" ] && installable=1
+	fi
+
+	[ -n "$latest" ] || { fail 1 'no-release'; return 1; }
+
+	if [ -n "$current" ] && [ "$(vercmp "$latest" "$current")" = '1' ]; then
+		has_update=1
+	fi
+
+	response=$(printf '{"result":0,"current":"%s","latest":"%s","has_update":%s,"installable":%s,"url":"%s","source":"%s","manager":"%s","theme_url":"%s","app_url":"%s","i18n_url":"%s","theme_sha":"%s","app_sha":"%s","i18n_sha":"%s"}' \
+		"$(json_escape "$current")" "$(json_escape "$latest")" "$has_update" "$installable" \
+		"$(json_escape "$release_url")" "$(json_escape "$source")" "$(json_escape "$manager")" \
+		"$(json_escape "$theme_url")" "$(json_escape "$app_url")" "$(json_escape "$i18n_url")" \
+		"$(json_escape "$theme_sha")" "$(json_escape "$app_sha")" "$(json_escape "$i18n_sha")")
+
+	printf '%s\n' "$response" > "$CHECK_CACHE"
+	date +%s > "$CHECK_TIME"
+	printf '%s\n' "$response"
+}
+
+valid_pkg() { # file [sha256:digest]
+	case "$1" in
+		*.apk)
+			[ "$(dd if="$1" bs=4 count=1 2>/dev/null)" = 'ADBd' ] || return 1
+			;;
+		*.ipk)
+			tar -tzf "$1" >/dev/null 2>&1 || return 1
+			;;
+		*)
+			return 1
+			;;
+	esac
+	if [ -n "$2" ]; then
+		expected=${2#sha256:}
+		actual=$(sha256sum "$1" 2>/dev/null | awk '{print $1}')
+		[ -n "$expected" ] && [ "$actual" = "$expected" ] || return 1
+	fi
+	return 0
+}
+
+download_asset() { # url dest digest
+	url="$1"
+	dest="$2"
+	digest="$3"
+	# Mirrors first: a direct GitHub connection from mainland China often
+	# accepts the TCP connection and then stalls until the timeout.
+	for prefix in 'https://gh-proxy.com/' 'https://ghfast.top/' 'https://ghproxy.net/' ''; do
+		target="$url"
+		[ -n "$prefix" ] && target="$prefix$url"
+		rm -f "$dest"
+		if fetch "$target" "$dest" 25 && valid_pkg "$dest" "$digest"; then
+			return 0
+		fi
+	done
+	rm -f "$dest"
+	return 1
+}
+
+acquire_lock() {
+	if [ -d "$LOCK" ]; then
+		started=$(cat "$LOCK/start" 2>/dev/null)
+		case "$started" in ''|*[!0-9]*) started=0 ;; esac
+		now=$(date +%s)
+		pid=$(cat "$LOCK/pid" 2>/dev/null)
+		case "$pid" in ''|*[!0-9]*) pid=0 ;; esac
+		if [ "$pid" -gt 0 ] && kill -0 "$pid" 2>/dev/null; then
+			[ $((now - started)) -lt 600 ] && return 1
+		fi
+		rm -rf "$LOCK"
+	fi
+	mkdir "$LOCK" 2>/dev/null || return 1
+	date +%s > "$LOCK/start"
+	printf '%s\n' "$$" > "$LOCK/pid"
+	return 0
+}
+
+do_update() {
+	if ! acquire_lock; then
+		fail 6 'busy'
+		return 1
+	fi
+	work=$(mktemp -d /tmp/brutal-update.XXXXXX) || { rm -rf "$LOCK"; fail 1 'tmp'; return 1; }
+	trap 'rm -rf "$work" "$LOCK"' EXIT INT TERM
+
+	detect_manager
+	if [ -z "$manager" ]; then
+		fail 5 'no-package-manager'
+		return 1
+	fi
+	current=$(installed_version)
+	[ -n "$current" ] || { fail 5 'no-current-version'; return 1; }
+	if ! cache_valid; then
+		do_check >/dev/null || { fail 1 'network'; return 1; }
+	fi
+	load_cache
+
+	if [ "$(vercmp "$latest" "$current")" != '1' ]; then
+		printf '{"result":2,"current":"%s","latest":"%s"}\n' "$(json_escape "$current")" "$(json_escape "$latest")"
+		return 0
+	fi
+	[ -n "$theme_url" ] && [ -n "$theme_sha" ] || { fail 3 'no-package'; return 1; }
+
+	theme_file=''
+	app_file=''
+	i18n_file=''
+	theme_name=${theme_url##*/}
+	app_name=${app_url##*/}
+	i18n_name=${i18n_url##*/}
+	case "$theme_name" in ''|*/*|*..*) fail 3 'no-package'; return 1 ;; esac
+	case "$app_name" in ''|*/*|*..*) app_url=''; app_name='' ;; esac
+	case "$i18n_name" in ''|*/*|*..*) i18n_url=''; i18n_name='' ;; esac
+
+	if ! download_asset "$theme_url" "$work/$theme_name" "$theme_sha"; then
+		fail 4 'download-theme'
+		return 1
+	fi
+	theme_file="$work/$theme_name"
+
+	if [ -n "$app_url" ]; then
+		if ! download_asset "$app_url" "$work/$app_name" "$app_sha"; then
+			fail 4 'download-app'
+			return 1
+		fi
+		app_file="$work/$app_name"
+	fi
+	if [ -n "$i18n_url" ]; then
+		if download_asset "$i18n_url" "$work/$i18n_name" "$i18n_sha"; then
+			i18n_file="$work/$i18n_name"
+		fi
+	fi
+
+	set -- "$theme_file"
+	[ -n "$app_file" ] && set -- "$@" "$app_file"
+	[ -n "$i18n_file" ] && set -- "$@" "$i18n_file"
+
+	log="$work/install.log"
+	case "$manager" in
+		apk)
+			apk add --allow-untrusted "$@" > "$log" 2>&1
+			;;
+		opkg)
+			opkg install "$@" > "$log" 2>&1
+			;;
+		*)
+			false
+			;;
+	esac
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		detail=$(tail -n 3 "$log" 2>/dev/null | tr '\n' ' ')
+		printf '{"result":5,"message":"%s","detail":"%s"}\n' \
+			'install-failed' "$(json_escape "$detail")"
+		return 0
+	fi
+
+	new_version=$(installed_version)
+	rm -f "$CHECK_CACHE" "$CHECK_TIME"
+	rm -rf /tmp/luci-indexcache.* /tmp/luci-modulecache 2>/dev/null
+	printf '{"result":0,"current":"%s","latest":"%s"}\n' \
+		"$(json_escape "$new_version")" "$(json_escape "$latest")"
+	return 0
+}
+
+case "$1" in
+	list)
+		printf '%s\n' '{"version":{},"check":{},"update":{},"avail":{},"remove":{"filename":""},"rename":{"newname":""}}'
+		;;
+	call)
+		case "$2" in
+			version|avail|check|update|remove|rename) ;;
+			*) exit 1 ;;
+		esac
+
+		case "$2" in
+			version)
+				detect_manager
+				current=$(installed_version)
+				printf '{"result":0,"current":"%s","manager":"%s"}\n' \
+					"$(json_escape "$current")" "$(json_escape "$manager")"
+				;;
+			avail)
+				avail="$(df -Pk /www 2>/dev/null | awk 'NR==2{print $4}')"
+				case "$avail" in ''|*[!0-9]*) avail=0 ;; esac
+				printf '{"result":0,"avail":%s}\n' "$((avail * 1024))"
+				;;
+			check)
+				work=$(mktemp -d /tmp/brutal-check.XXXXXX) || { fail 1 'tmp'; exit 0; }
+				trap 'rm -rf "$work"' EXIT INT TERM
+				detect_manager
+				current=$(installed_version)
+				if cache_valid; then
+					load_cache
+					cat "$CHECK_CACHE"
+				else
+					do_check
+				fi
+				;;
+			update)
+				do_update
+				;;
+			remove)
+				read -r input
+				json_load "$input" || { status 2; exit 0; }
+				json_get_var filename filename
+				case "$filename" in ''|.*|*/*|*..*) status 2; exit 0 ;; esac
+				valid_ext "$(extension "$filename")" || { status 2; exit 0; }
+				[ -f "$bg_dir/$filename" ] && [ ! -L "$bg_dir/$filename" ] || { status 2; exit 0; }
+				rm -f "$bg_dir/$filename" && status 0 || status 1
+				;;
+			rename)
+				read -r input
+				json_load "$input" || { status 2; exit 0; }
+				json_get_var newname newname
+				newname="$(basename "$newname")"
+				case "$newname" in ''|.*|*..*) status 2; exit 0 ;; esac
+				ext="$(extension "$newname")"
+				valid_ext "$ext" || { status 2; exit 0; }
+				[ -f "$tmp" ] || { status 2; exit 0; }
+				mkdir -p "$bg_dir" || { status 1; exit 0; }
+				dest="$bg_dir/$newname"
+				if [ -e "$dest" ]; then
+					dest="$bg_dir/${newname%.*}-$(date +%s).$ext"
+				fi
+				mv "$tmp" "$dest" && chmod 0644 "$dest" && status 0 || status 1
+				;;
+		esac
+		;;
 esac

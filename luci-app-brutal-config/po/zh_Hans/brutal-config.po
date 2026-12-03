@@ -254,6 +254,40 @@ msgstr "检查更新"
 msgid "View release page"
 msgstr "查看发布页"
 
+msgid ""
+"The router asks GitHub for the latest release and installs the matching "
+"package itself, so the browser does not need to reach GitHub. Mirrors are "
+"used when GitHub is unreachable."
+msgstr "由路由器自己向 GitHub 查询最新版本并安装对应的软件包，浏览器不需要能访问 GitHub。GitHub 不通时会自动改用镜像。"
+
+msgid "Update the theme"
+msgstr "更新主题"
+
+msgid ""
+"Download and install version %s now? LuCI reloads when the update finishes."
+msgstr "现在下载并安装 %s 吗？安装完成后 LuCI 会自动刷新。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Update now"
+msgstr "立即更新"
+
+msgid "Downloading and installing…"
+msgstr "正在下载并安装…"
+
+msgid "Update installed (%s). Reloading…"
+msgstr "已更新到 %s，正在刷新…"
+
+msgid "Update failed"
+msgstr "更新失败"
+
+msgid "Unable to read the installed version."
+msgstr "无法读取已安装的版本。"
+
+msgid "Download it from the release page."
+msgstr "请到发布页手动下载。"
+
 msgid "Wallpaper source"
 msgstr "壁纸来源"
 

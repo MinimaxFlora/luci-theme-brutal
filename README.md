@@ -78,7 +78,7 @@ The configuration lives in `/etc/config/brutal` as a conffile, so upgrades keep 
 
 ## Theme updates
 
-The settings page shows the installed version, checks the latest GitHub release, and links to the release page. Installation stays with the firmware's native package manager; the theme does not run package operations by itself.
+The settings page shows the installed version and checks the latest GitHub release from the router itself, so the browser does not need to reach GitHub. When a newer release exists, **Update now** downloads the matching `.apk` / `.ipk` set and installs it with the firmware's native package manager, then reloads LuCI. Public mirrors (`gh-proxy.com`, `ghfast.top`, `ghproxy.net`) are tried automatically when GitHub is unreachable, and the release page stays available for manual installs.
 
 ## Compatibility
 

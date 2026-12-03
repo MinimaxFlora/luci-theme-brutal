@@ -8,22 +8,8 @@
 'require request';
 
 const TRANSPARENCY = [ 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 ];
-const VERSION = '1.3.5';
+const VERSION = '1.3.6';
 const RELEASES = 'https://github.com/MinimaxFlora/luci-theme-brutal/releases/latest';
-function compareVersions(a, b) {
-	const pa = String(a || '').split('.').map((part) => parseInt(part, 10) || 0);
-	const pb = String(b || '').split('.').map((part) => parseInt(part, 10) || 0);
-	const len = Math.max(pa.length, pb.length);
-
-	for (let i = 0; i < len; i++) {
-		const diff = (pa[i] || 0) - (pb[i] || 0);
-
-		if (diff !== 0)
-			return diff;
-	}
-
-	return 0;
-}
 
 const ACCENT_NAMES = {
 	cyan: '#00d9ff',
@@ -76,6 +62,27 @@ var callBrandingReset = rpc.declare({
 	object: 'luci.brutal_branding',
 	method: 'reset',
 	params: [ 'target' ],
+	expect: { '': {} },
+	raise: true
+});
+
+var callVersion = rpc.declare({
+	object: 'luci.brutal',
+	method: 'version',
+	expect: { '': {} },
+	raise: true
+});
+
+var callCheck = rpc.declare({
+	object: 'luci.brutal',
+	method: 'check',
+	expect: { '': {} },
+	raise: true
+});
+
+var callUpdate = rpc.declare({
+	object: 'luci.brutal',
+	method: 'update',
 	expect: { '': {} },
 	raise: true
 });
@@ -142,7 +149,8 @@ return view.extend({
 			fs.list(BG_DIR).then((files) => files.filter((file) =>
 				file.type === 'file' && BG_EXT.test(file.name)
 			)).catch(() => []),
-			callBrandingGet().catch(() => ({}))
+			callBrandingGet().catch(() => ({})),
+			callVersion().catch(() => ({}))
 		]);
 	},
 
@@ -152,42 +160,130 @@ return view.extend({
 
 		const upd = m.section(form.TypedSection);
 		upd.render = () => {
+			const version = data[4] || {};
+			const current = version.current || VERSION;
 			const status = E('span', { 'class': 'brutal-update-status' }, _('Not checked yet'));
+			const release = E('a', {
+				'class': 'cbi-button',
+				'href': RELEASES,
+				'target': '_blank',
+				'rel': 'noreferrer'
+			}, [ _('View release page') ]);
+
+			const update = E('button', {
+				'class': 'cbi-button cbi-button-action',
+				'style': 'display:none',
+				'click': () => {
+					const latest = update.dataset.version || '';
+
+					ui.showModal(_('Update the theme'), [
+						E('p', {}, [
+							_('Download and install version %s now? LuCI reloads when the update finishes.').format(latest)
+						]),
+						E('div', { 'class': 'right' }, [
+							E('button', {
+								'class': 'cbi-button',
+								'click': ui.hideModal
+							}, [ _('Cancel') ]),
+							E('button', {
+								'class': 'cbi-button cbi-button-action',
+								'click': () => {
+									ui.hideModal();
+									doUpdate();
+								}
+							}, [ _('Update now') ])
+						])
+					]);
+				}
+			}, [ _('Update now') ]);
+
 			const check = E('button', {
 				'class': 'cbi-button cbi-button-action',
-				'click': () => {
-					status.textContent = _('Checking…');
-					fetch('https://api.github.com/repos/MinimaxFlora/luci-theme-brutal/releases/latest', {
-						headers: { 'Accept': 'application/vnd.github+json' }
-					}).then((res) => res.json()).then((release) => {
-						const latest = (release.tag_name || '').replace(/^v/, '');
-						if (!latest) {
-							status.textContent = _('Check failed');
-							return;
-						}
-						status.textContent = (compareVersions(latest, VERSION) <= 0)
-							? _('Up to date (%s)').format(VERSION)
-							: _('New version available: %s').format(latest);
-					}).catch(() => { status.textContent = _('Check failed'); });
-				}
+				'click': doCheck
 			}, [ _('Check for updates') ]);
+
+			function setBusy(busy) {
+				check.disabled = busy;
+				update.disabled = busy;
+			}
+
+			function doCheck() {
+				setBusy(true);
+				status.textContent = _('Checking…');
+
+				return callCheck().then((res) => {
+					if (!res || res.result !== 0)
+						throw new Error((res && res.message) || _('Check failed'));
+
+					if (res.url)
+						release.href = res.url;
+
+					if (!res.current) {
+						status.textContent = _('Unable to read the installed version.');
+						update.style.display = 'none';
+						return;
+					}
+
+					if (res.has_update) {
+						update.dataset.version = res.latest;
+						update.style.display = '';
+						status.textContent = _('New version available: %s').format(res.latest);
+
+						if (!res.installable) {
+							update.style.display = 'none';
+							status.textContent += ' ' + _('Download it from the release page.');
+						}
+					}
+					else {
+						update.style.display = 'none';
+						status.textContent = _('Up to date (%s)').format(res.current);
+					}
+				}).catch((e) => {
+					update.style.display = 'none';
+					status.textContent = _('Check failed') + (e.message ? ': ' + e.message : '');
+				}).then(() => {
+					setBusy(false);
+				});
+			}
+
+			function doUpdate() {
+				setBusy(true);
+				status.textContent = _('Downloading and installing…');
+
+				return callUpdate().then((res) => {
+					if (res.result === 0) {
+						status.textContent = _('Update installed (%s). Reloading…').format(res.current || '');
+						window.setTimeout(() => location.reload(), 1500);
+						return;
+					}
+
+					if (res.result === 2) {
+						update.style.display = 'none';
+						status.textContent = _('Up to date (%s)').format(res.current || current);
+						setBusy(false);
+						return;
+					}
+
+					throw new Error(res.detail || res.message || _('Update failed'));
+				}).catch((e) => {
+					status.textContent = _('Update failed') + (e.message ? ': ' + e.message : '');
+					ui.addNotification(null, E('p', e.message));
+					setBusy(false);
+				});
+			}
 
 			return E('div', { 'class': 'cbi-section' }, [
 				E('h3', _('Theme update')),
 				E('p', { 'class': 'cbi-section-descr' },
-					_('The theme keeps the neo-brutalist frame: ink borders, hard shadows and square corners.')),
+					_('The router asks GitHub for the latest release and installs the matching package itself, so the browser does not need to reach GitHub. Mirrors are used when GitHub is unreachable.')),
 				E('div', { 'class': 'brutal-update-row' }, [
-					E('strong', {}, [ _('Current version') + ': ' + VERSION ]),
+					E('strong', {}, [ _('Current version') + ': ' + current ]),
 					status
 				]),
 				E('div', { 'class': 'brutal-update-actions' }, [
 					check,
-					E('a', {
-						'class': 'cbi-button',
-						'href': RELEASES,
-						'target': '_blank',
-						'rel': 'noreferrer'
-					}, [ _('View release page') ])
+					update,
+					release
 				])
 			]);
 		};

@@ -6,7 +6,7 @@
 				"/www/luci-static/brutal/background/*": [ "list" ]
 			},
 			"ubus": {
-				"luci.brutal": [ "avail" ],
+				"luci.brutal": [ "avail", "version", "check" ],
 				"luci.brutal_appearance": [ "get" ],
 				"luci.brutal_branding": [ "get" ],
 				"luci.brutal_wallpaper": [ "get_url" ]
@@ -19,7 +19,7 @@
 				"/tmp/brutal_branding_*.png": [ "write" ]
 			},
 			"ubus": {
-				"luci.brutal": [ "remove", "rename" ],
+				"luci.brutal": [ "remove", "rename", "update" ],
 				"luci.brutal_appearance": [ "set" ],
 				"luci.brutal_branding": [ "set", "reset" ]
 			}

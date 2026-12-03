@@ -254,6 +254,40 @@ msgstr ""
 msgid "View release page"
 msgstr ""
 
+msgid ""
+"The router asks GitHub for the latest release and installs the matching "
+"package itself, so the browser does not need to reach GitHub. Mirrors are "
+"used when GitHub is unreachable."
+msgstr ""
+
+msgid "Update the theme"
+msgstr ""
+
+msgid ""
+"Download and install version %s now? LuCI reloads when the update finishes."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Update now"
+msgstr ""
+
+msgid "Downloading and installing…"
+msgstr ""
+
+msgid "Update installed (%s). Reloading…"
+msgstr ""
+
+msgid "Update failed"
+msgstr ""
+
+msgid "Unable to read the installed version."
+msgstr ""
+
+msgid "Download it from the release page."
+msgstr ""
+
 msgid "Wallpaper source"
 msgstr ""
 

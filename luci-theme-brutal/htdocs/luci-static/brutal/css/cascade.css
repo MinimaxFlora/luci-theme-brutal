@@ -1119,17 +1119,15 @@ a.label:hover {
 	font-size: 13px;
 }
 
-/* Tab panes are collapsed by the tab widget; keep that contract. */
+/* Tab panes are collapsed by the tab widget; keep that contract. Use
+ * display rather than height:0 so an inactive pane cannot leave its border,
+ * padding and shadow behind as a blank strip above the active tab. */
 [data-tab-title] {
-	height: 0;
-	overflow: hidden;
-	opacity: 0;
+	display: none;
 }
 
 [data-tab-active="true"] {
-	height: auto;
-	overflow: visible;
-	opacity: 1;
+	display: block;
 }
 
 /* ---------------------------------------------------------------------------

@@ -77,7 +77,7 @@ rm -rf /tmp/luci-indexcache.* /tmp/luci-modulecache
 
 ## 主题更新
 
-设置页显示当前版本，点击「检查更新」查询 GitHub 最新 Release，并给出「已是最新 / 有新版本」和发布页入口。安装仍走固件自带的 APK 或 OPKG，主题本身不执行包管理操作。
+设置页显示当前版本，并由路由器自己查询 GitHub 最新 Release（浏览器不需要能访问 GitHub）。检测到新版本后点「立即更新」即可自动下载对应的 `.apk` / `.ipk` 并调用固件自带的包管理器安装，装完自动刷新 LuCI。GitHub 不通时会依次尝试 `gh-proxy.com`、`ghfast.top`、`ghproxy.net` 等公共镜像；安装失败仍可到发布页手动下载。
 
 ## 兼容性
 
