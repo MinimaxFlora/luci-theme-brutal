@@ -8,7 +8,7 @@
 'require request';
 
 const TRANSPARENCY = [ 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 ];
-const VERSION = '1.3.9';
+const VERSION = '1.4.0';
 const RELEASES = 'https://github.com/MinimaxFlora/luci-theme-brutal/releases/latest';
 
 const ACCENT_NAMES = {
@@ -347,13 +347,10 @@ return view.extend({
 					}
 
 					fail(new Error(res.detail || res.message || _('Update failed')));
-				}).catch((e) => {
-					// A timeout is expected if the router is still installing;
-					// let the version poll decide the outcome.
-					if (/timed out/i.test(String(e && e.message)))
-						return;
-
-					fail(e);
+				}).catch(() => {
+					// The HTTP response can be lost or cut by a proxy timeout
+					// while the router keeps installing; let the version poll
+					// decide the outcome instead of reporting a failure here.
 				});
 			}
 
