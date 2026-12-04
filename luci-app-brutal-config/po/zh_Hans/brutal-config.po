@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: luci-app-brutal-config\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-11-23 13:20+0800\n"
+"PO-Revision-Date: 2026-12-04 22:00+0800\n"
 "Last-Translator: MinimaxFlora <zj18139624826@gmail.com>\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_Hans\n"
@@ -13,12 +13,6 @@ msgstr ""
 
 msgid "Brutal Theme"
 msgstr "Brutal 主题"
-
-msgid ""
-"The theme keeps the neo-brutalist frame: ink borders, hard shadows and square "
-"corners. These options change the layout, the colour mode and the login panel "
-"material."
-msgstr "主题保留新野兽派的骨架：墨黑描边、硬阴影、零圆角。下面的选项只改布局、颜色模式和登录面板的材质。"
 
 msgid "Theme settings"
 msgstr "主题设置"
@@ -54,23 +48,6 @@ msgstr "暗色"
 
 msgid "Accent colour"
 msgstr "强调色"
-
-msgid ""
-"Used for the current submenu entry. All four accents come from the design "
-"brief."
-msgstr "用于当前二级菜单的选中态。四种颜色都来自设计稿。"
-
-msgid "Electric cyan"
-msgstr "电光青"
-
-msgid "Hot pink"
-msgstr "荧光粉"
-
-msgid "Acid lime"
-msgstr "酸柠绿"
-
-msgid "Tangerine"
-msgstr "橘橙"
 
 msgid "Frosted glass panel"
 msgstr "毛玻璃面板"
@@ -110,29 +87,6 @@ msgstr "[暗色] 模糊半径（px）"
 msgid "[Dark mode] Panel opacity"
 msgstr "[暗色] 面板不透明度"
 
-msgid "Login page"
-msgstr "登录页"
-
-msgid "Wallpaper"
-msgstr "壁纸"
-
-msgid "Show the wallpaper behind the login form."
-msgstr "在登录表单后面显示壁纸。"
-
-msgid "Wallpaper path or URL"
-msgstr "壁纸路径或网址"
-
-msgid ""
-"Use \"random\" to rotate through the background directory, a path under "
-"/www, or an https:// URL."
-msgstr "填 random 从背景目录随机轮换；也可以填 /www 下的路径或 https:// 网址。"
-
-msgid "Login title"
-msgstr "登录标题"
-
-msgid "Large wordmark on the login card."
-msgstr "登录卡片上的大号标题。"
-
 msgid "Background directory (available space: %1024.2mB)"
 msgstr "背景目录（可用空间：%1024.2mB）"
 
@@ -141,14 +95,8 @@ msgid ""
 "random when the wallpaper setting is \"random\"."
 msgstr "把 jpg/png/gif/webp/mp4/webm 上传到 %s。壁纸设为 random 时，登录页每次随机取一张。"
 
-msgid "Upload background"
-msgstr "上传背景"
-
-msgid "Upload…"
-msgstr "上传…"
-
-msgid "Failed to upload file: %s."
-msgstr "上传文件失败：%s。"
+msgid "Upload"
+msgstr "上传"
 
 msgid "Filename"
 msgstr "文件名"
@@ -165,9 +113,6 @@ msgstr "操作"
 msgid "Delete"
 msgstr "删除"
 
-msgid "Background files"
-msgstr "背景文件"
-
 msgid "Failed to delete file: %s."
 msgstr "删除文件失败：%s。"
 
@@ -182,17 +127,11 @@ msgid ""
 "logo keeps its aspect ratio."
 msgstr "仅支持 PNG，16–1024 像素，最大 1 MiB。网站图标必须是正方形；登录 Logo 保持比例。"
 
-msgid "Current assets"
-msgstr "当前资源"
-
 msgid "Favicon"
 msgstr "网站图标"
 
 msgid "Login logo"
 msgstr "登录页 Logo"
-
-msgid "not set"
-msgstr "未设置"
 
 msgid "Failed to save the image."
 msgstr "保存图片失败。"
@@ -203,9 +142,6 @@ msgstr "上传网站图标…"
 msgid "Upload logo…"
 msgstr "上传 Logo…"
 
-msgid "Both"
-msgstr "两处共用"
-
 msgid "Use for both…"
 msgstr "同时用于两处…"
 
@@ -215,14 +151,8 @@ msgstr "重置网站图标"
 msgid "Reset logo"
 msgstr "重置 Logo"
 
-msgid "Reset"
-msgstr "重置"
-
 msgid "Failed to reset the image."
 msgstr "重置图片失败。"
-
-msgid "Upload background…"
-msgstr "上传背景…"
 
 msgid "Failed to upload the background."
 msgstr "上传背景失败。"
@@ -322,9 +252,6 @@ msgstr "HEX 颜色。默认 #00d9ff 是设计稿的电光青；荧光粉 #ff006e
 msgid "Expecting a valid HEX colour"
 msgstr "请输入有效的 HEX 颜色"
 
-msgid "The theme keeps the neo-brutalist frame: ink borders, hard shadows and square corners."
-msgstr "主题保留新野兽派的骨架：墨黑描边、硬阴影、零圆角。"
-
 msgid ""
 "The theme keeps the neo-brutalist frame: ink borders, hard shadows and square "
 "corners. These options change the layout and the colour mode."
@@ -332,6 +259,9 @@ msgstr "主题保留新野兽派的骨架：墨黑描边、硬阴影、零圆角
 
 msgid "Appearance"
 msgstr "外观"
+
+msgid "Read-only"
+msgstr "只读"
 
 msgid "Unable to save the theme mode."
 msgstr "保存主题模式失败。"
