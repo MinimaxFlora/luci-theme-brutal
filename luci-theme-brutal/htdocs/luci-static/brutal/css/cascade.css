@@ -2018,6 +2018,35 @@ div.cbi-value var {
 	max-width: none !important;
 }
 
+/* luci-app-shadowsocksr reuses .cbi-section-create as a button toolbar. The
+ * generic flex: 1 1 auto above would stretch Add/Save and both action slots
+ * across the whole row, so keep the toolbar at its natural button widths. */
+#ssr-subscribe-toolbar > .btn,
+#ssr-subscribe-toolbar > .ssr-subscribe-toolbar-slot {
+	flex: 0 0 auto;
+}
+
+#ssr-subscribe-toolbar .ssr-subscribe-toolbar-slot input.btn {
+	width: auto;
+}
+
+@media (max-width: 900px) {
+	#ssr-subscribe-toolbar.cbi-section-create {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	#ssr-subscribe-toolbar > .btn,
+	#ssr-subscribe-toolbar > .ssr-subscribe-toolbar-slot {
+		width: 100%;
+		min-width: 0;
+	}
+
+	#ssr-subscribe-toolbar .ssr-subscribe-toolbar-slot input.btn {
+		width: 100%;
+	}
+}
+
 .cbi-section-table-cell {
 	white-space: nowrap;
 }

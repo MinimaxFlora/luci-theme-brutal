@@ -31,6 +31,20 @@ function wrapWideTables() {
 	});
 }
 
+/* luci-app-shadowsocksr renders its Add/Save/Delete/Update toolbar as a
+ * sibling of the subscription card, where it reads as a detached strip below
+ * the card. The card layout is built for the toolbar to be its last child, so
+ * dock it there and let .cbi-tblsection > .cbi-section-create style the footer. */
+function dockSubscribeToolbar() {
+	const toolbar = document.getElementById('ssr-subscribe-toolbar');
+	const section = document.getElementById('cbi-shadowsocksr-server_subscribe_item');
+
+	if (!toolbar || !section || toolbar.parentElement === section)
+		return;
+
+	section.appendChild(toolbar);
+}
+
 let wrapScheduled = false;
 function scheduleTableWrap() {
 	if (wrapScheduled)
@@ -40,6 +54,7 @@ function scheduleTableWrap() {
 	requestAnimationFrame(() => {
 		wrapScheduled = false;
 		wrapWideTables();
+		dockSubscribeToolbar();
 	});
 }
 
