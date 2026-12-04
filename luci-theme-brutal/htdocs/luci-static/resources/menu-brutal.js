@@ -9,6 +9,7 @@ const MENU_ICONS = {
 	system: 'system',
 	store: 'store',
 	services: 'services',
+	docker: 'docker',
 	nas: 'nas',
 	network: 'network',
 	vpn: 'vpn',

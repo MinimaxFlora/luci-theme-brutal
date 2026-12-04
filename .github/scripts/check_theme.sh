@@ -111,6 +111,7 @@ for file in \
 	"$THEME/htdocs/luci-static/brutal/icons/system.svg" \
 	"$THEME/htdocs/luci-static/brutal/icons/network.svg" \
 	"$THEME/htdocs/luci-static/brutal/icons/config.svg" \
+	"$THEME/htdocs/luci-static/brutal/icons/docker.svg" \
 	"$THEME/htdocs/luci-static/resources/menu-brutal.js"
 do
 	[ -s "$file" ] || fail "missing or empty: $file"
