@@ -8,7 +8,7 @@
 'require request';
 
 const TRANSPARENCY = [ 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 ];
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const RELEASES = 'https://github.com/MinimaxFlora/luci-theme-brutal/releases/latest';
 
 const ACCENT_NAMES = {
@@ -259,7 +259,16 @@ return view.extend({
 				};
 
 				let settled = false;
-				const deadline = Date.now() + 360000;
+				let lastError = null;
+				let errorAt = 0;
+				const deadline = Date.now() + 600000;
+
+				const rememberError = (e) => {
+					if (!lastError) {
+						lastError = e;
+						errorAt = Date.now();
+					}
+				};
 
 				const installedMatches = (version) => {
 					const target = update.dataset.version || '';
@@ -302,8 +311,15 @@ return view.extend({
 							return;
 						}
 
+						// An error from the RPC layer is only final when the
+						// version did not change within the grace period.
+						if (lastError && Date.now() - errorAt > 60000) {
+							fail(lastError);
+							return;
+						}
+
 						if (Date.now() > deadline) {
-							fail(null);
+							fail(lastError);
 							return;
 						}
 
@@ -312,8 +328,13 @@ return view.extend({
 						if (settled)
 							return;
 
+						if (lastError && Date.now() - errorAt > 60000) {
+							fail(lastError);
+							return;
+						}
+
 						if (Date.now() > deadline) {
-							fail(null);
+							fail(lastError);
 							return;
 						}
 
@@ -346,11 +367,12 @@ return view.extend({
 						return;
 					}
 
-					fail(new Error(res.detail || res.message || _('Update failed')));
-				}).catch(() => {
+					rememberError(new Error(res.detail || res.message || _('Update failed')));
+				}).catch((e) => {
 					// The HTTP response can be lost or cut by a proxy timeout
-					// while the router keeps installing; let the version poll
-					// decide the outcome instead of reporting a failure here.
+					// while the router keeps installing; remember it and let the
+					// version poll with its grace period decide.
+					rememberError(e);
 				});
 			}
 
