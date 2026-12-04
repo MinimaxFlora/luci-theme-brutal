@@ -8,7 +8,7 @@
 'require request';
 
 const TRANSPARENCY = [ 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 ];
-const VERSION = '1.3.7';
+const VERSION = '1.3.8';
 const RELEASES = 'https://github.com/MinimaxFlora/luci-theme-brutal/releases/latest';
 
 const ACCENT_NAMES = {
@@ -250,10 +250,34 @@ return view.extend({
 				setBusy(true);
 				status.textContent = _('Downloading and installing…');
 
+				// Installing three packages can outlast LuCI's 60s RPC timeout.
+				// Keep this one request alive while the router downloads and
+				// installs them, then restore the global value.
+				const previousTimeout = L.env.rpctimeout;
+				L.env.rpctimeout = 240;
+
+				const restoreTimeout = () => {
+					if (previousTimeout === undefined)
+						delete L.env.rpctimeout;
+					else
+						L.env.rpctimeout = previousTimeout;
+				};
+
+				const showInstalled = (version) => {
+					status.textContent = _('Update installed (%s). Reloading…').format(version || '');
+					window.setTimeout(() => location.reload(), 1500);
+				};
+
+				const installedMatches = (version) => {
+					const target = update.dataset.version || '';
+					const normalized = String(version || '').replace(/-r\d+$/, '');
+
+					return target !== '' && normalized === target;
+				};
+
 				return callUpdate().then((res) => {
 					if (res.result === 0) {
-						status.textContent = _('Update installed (%s). Reloading…').format(res.current || '');
-						window.setTimeout(() => location.reload(), 1500);
+						showInstalled(res.current);
 						return;
 					}
 
@@ -266,10 +290,24 @@ return view.extend({
 
 					throw new Error(res.detail || res.message || _('Update failed'));
 				}).catch((e) => {
-					status.textContent = _('Update failed') + (e.message ? ': ' + e.message : '');
-					ui.addNotification(null, E('p', e.message));
-					setBusy(false);
-				});
+					// A slow mirror can make the browser give up after the router
+					// has already installed the packages; verify the version
+					// before reporting a failure.
+					return new Promise((resolve) => window.setTimeout(resolve, 3000))
+						.then(() => callVersion())
+						.then((state) => {
+							if (installedMatches(state && state.current)) {
+								showInstalled(state.current);
+								return;
+							}
+
+							throw e;
+						}).catch(() => {
+							status.textContent = _('Update failed') + (e.message ? ': ' + e.message : '');
+							ui.addNotification(null, E('p', e.message));
+							setBusy(false);
+						});
+				}).finally(restoreTimeout);
 			}
 
 			return E('div', { 'class': 'cbi-section' }, [

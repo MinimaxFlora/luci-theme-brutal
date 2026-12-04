@@ -6,14 +6,14 @@
 					<div class="footer-content">
 						<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">Powered by {{ version.luciname }} ({{ version.luciversion }})</a>
 						<span class="footer-sep" aria-hidden="true">|</span>
-						<a href="https://github.com/MinimaxFlora/luci-theme-brutal" target="_blank" rel="noreferrer">BrutalTheme v1.3.7</a>
+						<a href="https://github.com/MinimaxFlora/luci-theme-brutal" target="_blank" rel="noreferrer">BrutalTheme v1.3.8</a>
 						<span class="footer-sep" aria-hidden="true">|</span>
 						<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }}{% if (version.distrevision): %} ({{ version.distrevision }}){% endif %}</a>
 					</div>
 				</footer>
 			</div>
 		</div>
-		<script>L.env.resource_version = '1.3.7'; L.require('menu-brutal')</script>
+		<script>L.env.resource_version = '1.3.8'; L.require('menu-brutal')</script>
 		<script>L.require('brutal-appearance')</script>
 		{% endif %}
 	</body>
