@@ -10,7 +10,7 @@ PKG_NAME:=luci-app-brutal-config
 LUCI_NAME:=luci-app-brutal-config
 LUCI_BASENAME:=brutal-config
 
-PKG_VERSION:=1.3.8
+PKG_VERSION:=1.3.9
 PKG_RELEASE:=1
 
 PKG_MAINTAINER:=MinimaxFlora <zj18139624826@gmail.com>

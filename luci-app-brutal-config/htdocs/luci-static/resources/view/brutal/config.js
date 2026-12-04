@@ -8,7 +8,7 @@
 'require request';
 
 const TRANSPARENCY = [ 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 ];
-const VERSION = '1.3.8';
+const VERSION = '1.3.9';
 const RELEASES = 'https://github.com/MinimaxFlora/luci-theme-brutal/releases/latest';
 
 const ACCENT_NAMES = {
@@ -250,12 +250,7 @@ return view.extend({
 				setBusy(true);
 				status.textContent = _('Downloading and installing…');
 
-				// Installing three packages can outlast LuCI's 60s RPC timeout.
-				// Keep this one request alive while the router downloads and
-				// installs them, then restore the global value.
 				const previousTimeout = L.env.rpctimeout;
-				L.env.rpctimeout = 240;
-
 				const restoreTimeout = () => {
 					if (previousTimeout === undefined)
 						delete L.env.rpctimeout;
@@ -263,10 +258,8 @@ return view.extend({
 						L.env.rpctimeout = previousTimeout;
 				};
 
-				const showInstalled = (version) => {
-					status.textContent = _('Update installed (%s). Reloading…').format(version || '');
-					window.setTimeout(() => location.reload(), 1500);
-				};
+				let settled = false;
+				const deadline = Date.now() + 360000;
 
 				const installedMatches = (version) => {
 					const target = update.dataset.version || '';
@@ -275,39 +268,93 @@ return view.extend({
 					return target !== '' && normalized === target;
 				};
 
-				return callUpdate().then((res) => {
+				const showInstalled = (version) => {
+					if (settled)
+						return;
+					settled = true;
+					status.textContent = _('Update installed (%s). Reloading…').format(version || '');
+					window.setTimeout(() => location.reload(), 1500);
+				};
+
+				const fail = (e) => {
+					if (settled)
+						return;
+					settled = true;
+					status.textContent = _('Update failed') + (e && e.message ? ': ' + e.message : '');
+					if (e)
+						ui.addNotification(null, E('p', e.message));
+					setBusy(false);
+				};
+
+				// The install may outlive the RPC response. Poll the installed
+				// version while the request runs, so a lost or timed-out reply
+				// cannot turn a successful install into a failure message.
+				const poll = () => {
+					if (settled)
+						return;
+
+					callVersion().then((state) => {
+						if (settled)
+							return;
+
+						if (installedMatches(state && state.current)) {
+							showInstalled(state.current);
+							return;
+						}
+
+						if (Date.now() > deadline) {
+							fail(null);
+							return;
+						}
+
+						window.setTimeout(poll, 3000);
+					}).catch(() => {
+						if (settled)
+							return;
+
+						if (Date.now() > deadline) {
+							fail(null);
+							return;
+						}
+
+						window.setTimeout(poll, 3000);
+					});
+				};
+
+				// Installing three packages can take minutes; disable the XHR
+				// timeout for this one request only. Restoring right after the
+				// call keeps the polling requests on the normal timeout.
+				L.env.rpctimeout = 0;
+				const request = callUpdate();
+				restoreTimeout();
+
+				poll();
+
+				request.then((res) => {
 					if (res.result === 0) {
 						showInstalled(res.current);
 						return;
 					}
 
 					if (res.result === 2) {
+						if (settled)
+							return;
+						settled = true;
 						update.style.display = 'none';
 						status.textContent = _('Up to date (%s)').format(res.current || current);
 						setBusy(false);
 						return;
 					}
 
-					throw new Error(res.detail || res.message || _('Update failed'));
+					fail(new Error(res.detail || res.message || _('Update failed')));
 				}).catch((e) => {
-					// A slow mirror can make the browser give up after the router
-					// has already installed the packages; verify the version
-					// before reporting a failure.
-					return new Promise((resolve) => window.setTimeout(resolve, 3000))
-						.then(() => callVersion())
-						.then((state) => {
-							if (installedMatches(state && state.current)) {
-								showInstalled(state.current);
-								return;
-							}
+					// A timeout is expected if the router is still installing;
+					// let the version poll decide the outcome.
+					if (/timed out/i.test(String(e && e.message)))
+						return;
 
-							throw e;
-						}).catch(() => {
-							status.textContent = _('Update failed') + (e.message ? ': ' + e.message : '');
-							ui.addNotification(null, E('p', e.message));
-							setBusy(false);
-						});
-				}).finally(restoreTimeout);
+					fail(e);
+				});
 			}
 
 			return E('div', { 'class': 'cbi-section' }, [
