@@ -266,6 +266,26 @@ pre {
 	word-wrap: break-word;
 }
 
+/* CodeMirror renders every code line as <pre class="CodeMirror-line">, so the
+ * slab chrome above would otherwise land on each line and paint a 4px hard
+ * shadow underneath it. On YAML/script editors such as luci-app-daeuniverse
+ * that reads as a thick black rule under every line. Editor lines stay flat;
+ * the .CodeMirror frame itself keeps the theme border. */
+pre.CodeMirror-line,
+pre.CodeMirror-line-like {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+/* luci-app-daeuniverse pins its CodeMirror wrapper to 480px (240px in compact
+ * mode via !important). A short file such as api.dae then ends mid-card and
+ * leaves a blank half page underneath, so let the wrapper follow its content;
+ * the editor still grows line by line and the plugin's compact floor wins. */
+.daeu-editor > .CodeMirror {
+	min-height: 0;
+}
+
 a {
 	color: var(--br-ink);
 	text-decoration: underline;
@@ -652,51 +672,6 @@ li.menu {
 
 .nav-toggle-icon::after {
 	top: 5px;
-}
-
-/* Thin information strip under the header. Static on purpose: a constant
- * marquee in an administration UI is noise, so it reads like one instead. */
-
-.statusbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: stretch;
-	background: var(--br-paper);
-	border-bottom: var(--br-line) solid var(--br-ink);
-	font-size: 11px;
-	letter-spacing: 0.08em;
-	line-height: 1.4;
-	text-transform: uppercase;
-	padding: 0 max(var(--br-pad), calc((100% - var(--br-page-max)) / 2 + var(--br-pad)));
-	margin: 0 0 var(--br-section-gap);
-}
-
-.statusbar-item {
-	display: flex;
-	align-items: center;
-	padding: 6px 12px 6px 0;
-}
-
-.statusbar-item + .statusbar-item {
-	padding-left: 12px;
-	border-left: var(--br-line) solid var(--br-ink);
-}
-
-.statusbar-luci {
-	color: var(--br-ink);
-}
-
-.statusbar-rev {
-	margin: 4px 0;
-	max-width: 32ch;
-	padding: 0 8px;
-	background: var(--br-pink);
-	color: var(--br-ink);
-	font-weight: 700;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	max-width: 40ch;
 }
 
 /* ---------------------------------------------------------------------------
@@ -2030,6 +2005,19 @@ div.cbi-value var {
 	box-shadow: var(--br-shadow-sm);
 }
 
+/* luci-app-shadowsocksr pins its subscription table to three action buttons
+ * in a 7.4rem column; the theme's buttons are wider than that, so they spill
+ * left over the subscription URL field. Let the column size to its buttons. */
+#cbi-shadowsocksr-server_subscribe_item .cbi-section-table {
+	table-layout: auto !important;
+}
+
+#cbi-shadowsocksr-server_subscribe_item .cbi-section-table .td.cbi-section-actions {
+	width: max-content !important;
+	min-width: max-content !important;
+	max-width: none !important;
+}
+
 .cbi-section-table-cell {
 	white-space: nowrap;
 }
@@ -2839,7 +2827,6 @@ body.page-blank {
 
 @media print {
 	header,
-	.statusbar,
 	footer,
 	.cbi-page-actions,
 	#tabmenu {
@@ -3005,25 +2992,6 @@ body.page-blank {
 	#indicators [data-indicator] {
 		font-size: 9px;
 		padding: 3px 6px;
-	}
-
-	.statusbar {
-		font-size: 10px;
-		padding: 0 16px;
-		margin-bottom: var(--br-section-gap);
-	}
-
-	.statusbar-item {
-		padding: 4px 8px 4px 0;
-	}
-
-	.statusbar-item + .statusbar-item {
-		padding-left: 8px;
-	}
-
-	.statusbar-rev {
-		max-width: 100%;
-		margin-left: 0;
 	}
 
 	#maincontent {
@@ -3275,15 +3243,6 @@ body.page-blank {
 		max-width: 40vw;
 		overflow: hidden;
 		text-overflow: ellipsis;
-	}
-
-	.statusbar-luci,
-	.statusbar-rev {
-		display: none;
-	}
-
-	.statusbar {
-		font-size: 10px;
 	}
 
 	#indicators {
@@ -3574,32 +3533,6 @@ header .container {
 
 #indicators [data-indicator][data-style="inactive"] {
 	background: var(--br-paper);
-}
-
-.header-config {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 36px;
-	height: 36px;
-	color: var(--br-on-chrome);
-	border: var(--br-line) solid var(--br-on-chrome);
-	text-decoration: none;
-}
-
-.header-config:hover,
-.header-config:focus-visible {
-	background: var(--br-lime);
-	color: var(--br-ink);
-	border-color: var(--br-ink);
-}
-
-.header-config-icon {
-	width: 18px;
-	height: 18px;
-	background-color: currentColor;
-	-webkit-mask: url("../icons/config.svg") center / contain no-repeat;
-	mask: url("../icons/config.svg") center / contain no-repeat;
 }
 
 #maincontent {
