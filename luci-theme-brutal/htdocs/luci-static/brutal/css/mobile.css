@@ -6,6 +6,10 @@
  * Loaded only on narrow devices (max-device-width: 854px). The layout itself
  * lives in cascade.css so it also applies to a narrow desktop window; this
  * sheet only tunes touch ergonomics.
+ *
+ * Written for Brutal. The breakpoint and the drawer behaviour it tunes follow
+ * luci-theme-argon (Copyright 2020 Jerrykuku <jerrykuku@qq.com>, Apache
+ * License 2.0). See the NOTICE file at the repository root.
  */
 
 @media screen and (max-device-width: 854px) {

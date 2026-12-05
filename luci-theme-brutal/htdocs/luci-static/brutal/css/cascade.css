@@ -7,6 +7,15 @@
  * Neo-brutalism: 2px ink borders, hard offset shadows, zero border radius.
  * Light is the primary mode; a dark palette and an optional frosted login
  * panel are available from the theme settings page.
+ *
+ * The rules in this sheet were written for Brutal. The layout it styles -
+ * .main / .main-left / .main-right, the darkMask drawer scrim, the
+ * #tabmenu contract and LuCI's cbi-* / cbid-* class names - follows
+ * luci-theme-argon (Copyright 2020 Jerrykuku <jerrykuku@qq.com>,
+ * https://github.com/jerrykuku/luci-theme-argon), which in turn builds on
+ * luci-theme-material (Copyright 2015 Lutty Yang <lutty@wcan.in>) and LuCI
+ * (Copyright the OpenWrt LuCI contributors), all under the Apache License 2.0.
+ * See the NOTICE file at the repository root.
  */
 
 :root {

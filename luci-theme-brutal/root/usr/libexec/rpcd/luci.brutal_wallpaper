@@ -5,6 +5,14 @@
 # Licensed to the public under the Apache License 2.0.
 #
 # Online wallpaper URL for the login page. Only https URLs are returned.
+#
+# Modelled on luci-theme-argon's luci.argon_wallpaper: the get_url method and
+# its rpcd signature follow it, while the provider set, the caching and the
+# URL filtering were rewritten for Brutal.
+#
+# luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+# https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+# See the NOTICE file at the repository root for the full attribution chain.
 
 . /usr/share/libubox/jshn.sh
 

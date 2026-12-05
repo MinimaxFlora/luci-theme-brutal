@@ -3,6 +3,11 @@
 #
 # This is free software, licensed under the Apache License, Version 2.0.
 #
+# The settings page is adapted from luci-theme-argon's argon-config view
+# (Copyright 2020 Jerrykuku <jerrykuku@qq.com>, Apache License 2.0). See the
+# NOTICE file at the repository root for the full attribution chain and the
+# list of modified files.
+#
 
 include $(TOPDIR)/rules.mk
 
@@ -18,9 +23,7 @@ LUCI_MAINTAINER:=MinimaxFlora <zj18139624826@gmail.com>
 LUCI_URL:=https://github.com/MinimaxFlora/luci-theme-brutal
 PKG_LICENSE:=Apache-2.0
 
-# Translation packages have their own version. Without this, luci.mk derives
-# it from git metadata, which the SDK checkout does not have, and produces
-# "0" as the version of luci-i18n-brutal-config-* .
+# Pin the translation version; an SDK checkout has no git metadata for luci.mk.
 ifneq ($(CONFIG_USE_APK),)
 PKG_PO_VERSION:=$(PKG_VERSION)-r$(PKG_RELEASE)
 else

@@ -3,9 +3,6 @@
 # Copyright (C) 2026 MinimaxFlora
 # Licensed to the public under the Apache License 2.0.
 #
-# Register the theme with LuCI and, on a fresh installation only, make it the
-# active theme. $PKG_UPGRADE is set by opkg/apk while upgrading an installed
-# package: at that point the administrator's current theme choice wins.
 
 set_opt() {
 	local key="$1"
@@ -28,9 +25,7 @@ changed=0
 
 set_opt themes.Brutal /luci-static/brutal || exit 1
 
-# mediaurlbase already points at another theme on most systems, so it has to be
-# overwritten explicitly: set_opt would leave it alone. Only a genuinely new
-# installation may do that; upgrades must not steal the selection.
+# set_opt never overwrites, so a fresh install sets mediaurlbase directly.
 if [ "$PKG_UPGRADE" != 1 ] && [ "$had_theme" = 0 ]; then
 	uci set luci.main.mediaurlbase=/luci-static/brutal || exit 1
 	changed=1

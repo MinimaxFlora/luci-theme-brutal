@@ -4,8 +4,7 @@
 #
 # Licensed to the public under the Apache License 2.0.
 #
-# The first release stored settings in config section "login"; newer versions
-# use "global" for everything. Copy legacy values once and fill in defaults.
+# Migrate the legacy "login" section into "global".
 
 [ -n "$IPKG_INSTROOT" ] && exit 0
 

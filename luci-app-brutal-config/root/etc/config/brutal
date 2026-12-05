@@ -1,3 +1,16 @@
+# Brutal theme settings.
+#
+# Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+# Licensed to the public under the Apache License 2.0.
+#
+# The option set follows luci-theme-argon's /etc/config/argon schema
+# (login_style, mode, online_wallpaper, glass, blur, transparency and the
+# dark-mode variants; Copyright 2020 Jerrykuku <jerrykuku@qq.com>, Apache
+# License 2.0). The section name, the accent palette, background and wallpaper
+# keys are Brutal's. See the NOTICE file at the repository root.
+#
+# Edit this with uci or the LuCI settings page, not by hand.
+
 config global 'global'
 	option login_style 'classic'
 	option mode 'normal'

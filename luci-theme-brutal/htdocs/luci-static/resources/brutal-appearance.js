@@ -1,3 +1,19 @@
+/*!
+ * LuCI Brutal Theme - appearance switcher
+ * Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+ * Licensed to the public under the Apache License 2.0.
+ *
+ * MODIFIED FILE. Adapted from luci-theme-argon's argon-appearance.js: the
+ * widget lifecycle (read the saved state over ubus, gate on session access,
+ * follow prefers-color-scheme, radio panel, Escape and outside-click close,
+ * optimistic apply with revert on failure) follows it. The RPC object names,
+ * markup, class hooks and labels were rewritten for Brutal.
+ *
+ * luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+ * https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+ * See the NOTICE file at the repository root for the full attribution chain.
+ */
+
 'use strict';
 'require baseclass';
 'require rpc';

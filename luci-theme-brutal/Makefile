@@ -3,13 +3,15 @@
 #
 # This is free software, licensed under the Apache License, Version 2.0.
 #
+# Brutal is derived from luci-theme-argon (Copyright 2020 Jerrykuku
+# <jerrykuku@qq.com>), which builds on luci-theme-material and LuCI, all under
+# the Apache License 2.0. See the NOTICE file at the repository root for the
+# full attribution chain and the list of modified files.
+#
 
 include $(TOPDIR)/rules.mk
 
-# Pin both names: luci.mk derives its Build/Prepare hook name and the installed
-# package name from whether the checkout directory happens to be called
-# "luci-theme-brutal". A differently named clone symlinked into a feed would
-# otherwise build a package with the wrong name and skip the prepare hook.
+# luci.mk keys the Build/Prepare hook and the package name on these.
 PKG_NAME:=luci-theme-brutal
 LUCI_NAME:=luci-theme-brutal
 
@@ -27,15 +29,9 @@ LUCI_DESCRIPTION:=Neo-brutalist LuCI theme: 2px ink borders, hard offset \
 LUCI_DEPENDS:=+luci-base
 LUCI_PKGARCH:=all
 
-# csstidy is far older than the CSS this sheet uses (custom properties in
-# media queries, :focus-visible, mask-based icons). It silently drops
-# declarations it cannot parse, which takes the layout with it, so ship the
-# stylesheet verbatim. It is already written compactly.
+# csstidy drops declarations this sheet needs; ship it verbatim.
 LUCI_MINIFY_CSS:=0
 
-# The theme registers itself as an available theme, and activates itself only
-# on a fresh install. Upgrades must never steal the active theme back from an
-# administrator who selected another one.
 define Package/luci-theme-brutal/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] || {
@@ -45,9 +41,7 @@ define Package/luci-theme-brutal/postinst
 }
 endef
 
-# opkg runs the *old* package's postrm with "upgrade" during a version bump;
-# apk does not run it at all on upgrade. Reverting the active theme on a plain
-# upgrade is the classic way to bounce every user back to Bootstrap.
+# Keep the active theme across upgrades.
 define Package/luci-theme-brutal/postrm
 #!/bin/sh
 case "$$1" in *upgrade*) exit 0 ;; esac
@@ -68,14 +62,7 @@ case "$$1" in *upgrade*) exit 0 ;; esac
 }
 endef
 
-# luci.mk only stages htdocs/, ucode/ and root/ into PKG_BUILD_DIR.
-# The repository license lives at the feed root, not in each package.
-# The hook name is keyed on LUCI_NAME, which is pinned above.
 define Build/Prepare/luci-theme-brutal
-	# Checkouts on Windows filesystems (DrvFs, NTFS) report every file as
-	# 0777. Normalise the staged tree so the package does not install
-	# world-writable stylesheets, then restore the executable bit where it
-	# belongs.
 	$(FIND) $(PKG_BUILD_DIR) -type d -exec chmod 0755 {} +
 	$(FIND) $(PKG_BUILD_DIR) -type f -exec chmod 0644 {} +
 	$(FIND) $(PKG_BUILD_DIR)/root/etc/uci-defaults -type f -exec chmod 0755 {} +

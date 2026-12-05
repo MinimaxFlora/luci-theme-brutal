@@ -6,6 +6,15 @@
 #
 # Theme mode switch used by the header dropdown. Only the "mode" key is
 # touched, and only normal/light/dark are accepted.
+#
+# MODIFIED FILE. Adapted from luci-theme-argon's luci.argon_appearance: the
+# rpcd list/call dispatch, the JSON request and reply shapes, status() and the
+# private UCI delta-directory commit come from it. The config name (brutal
+# instead of argon) and the validation were adjusted.
+#
+# luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+# https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+# See the NOTICE file at the repository root for the full attribution chain.
 
 . /usr/share/libubox/jshn.sh
 

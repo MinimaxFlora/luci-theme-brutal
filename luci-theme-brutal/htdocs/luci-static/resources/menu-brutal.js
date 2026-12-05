@@ -1,3 +1,14 @@
+/*!
+ * LuCI Brutal Theme - sidebar menu
+ * Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+ * Licensed to the public under the Apache License 2.0.
+ *
+ * Written for Brutal on top of LuCI's public menu API. It follows the sidebar
+ * conventions of luci-theme-argon (Copyright 2020 Jerrykuku
+ * <jerrykuku@qq.com>, Apache License 2.0) without reproducing its source. See
+ * the NOTICE file at the repository root.
+ */
+
 'use strict';
 'require baseclass';
 'require ui';

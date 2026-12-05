@@ -1,7 +1,28 @@
 {#
+ Brutal is a neo-brutalist theme for LuCI, derived from luci-theme-argon.
+
+ luci-theme-brutal
  Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+ https://github.com/MinimaxFlora/luci-theme-brutal
+
+ MODIFIED FILE. This template is a modified copy of Argon's header.ut: the page
+ skeleton, the sidebar and header markup, the sidebar-toggle contract and the
+ first-child route handling come from it. The theme identity, class names,
+ parameter handling, branding and wallpaper logic and markup details were
+ rewritten for Brutal.
+
+ luci-theme-argon
+ Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+ https://github.com/jerrykuku/luci-theme-argon
+
+ luci-theme-material:
+ Copyright 2015 Lutty Yang <lutty@wcan.in>
+
+ Argon Theme
+ https://demos.creative-tim.com/argon-dashboard/index.html
 
  Licensed to the public under the Apache License 2.0.
+ See the NOTICE file at the repository root for the full attribution chain.
 -#}
 
 {%

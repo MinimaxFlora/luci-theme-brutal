@@ -4,8 +4,6 @@
 #
 # Licensed to the public under the Apache License 2.0.
 #
-# Seed the branding directory with the bundled logo so both the favicon and
-# the login logo are set out of the box. Existing uploads are never touched.
 
 [ -n "$IPKG_INSTROOT" ] && exit 0
 

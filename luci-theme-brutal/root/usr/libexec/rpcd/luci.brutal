@@ -9,6 +9,15 @@
 # to the GitHub release API from the router, so it does not depend on the
 # browser being able to reach api.github.com, and it falls back to public
 # mirrors when GitHub itself is unreachable.
+#
+# The background-directory half follows luci-theme-argon's luci.argon backend:
+# the rpcd list/call protocol and the avail/remove/rename method set come from
+# it, with the filename checks and the storage path rewritten for Brutal. The
+# updater half (version/check/update) was written for Brutal.
+#
+# luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+# https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+# See the NOTICE file at the repository root for the full attribution chain.
 
 . /usr/share/libubox/jshn.sh
 

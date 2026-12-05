@@ -117,16 +117,31 @@ sh .github/scripts/check_theme.sh
 | --- | --- | --- |
 | ![暗色](docs/screenshots/dark.png) | ![暗色登录](docs/screenshots/login-dark.png) | ![主题切换](docs/screenshots/appearance.png) |
 
-## 鸣谢
+## 鸣谢与署名
 
-本项目的布局与功能大量借鉴 **[luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)**（作者 [jerrykuku](https://github.com/jerrykuku)）：
-侧栏结构、设置页分区、两套登录布局、背景目录和自定义图标流程都以它为参照实现。
-包内的 **Google Sans**、**TypoGraphica** 字体同样来自 Argon 的 `htdocs/luci-static/argon/fonts/`；商用或再分发前请自行确认字体授权。
+本项目是 **[luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)**（作者
+[jerrykuku](https://github.com/jerrykuku)）的衍生作品：页面骨架、侧栏与顶栏结构、登录表单、
+外观切换器和设置页均改编自它；这些文件都保留了标明上游作品和所做修改的版权头。
 
-主题基于 LuCI 的 Bootstrap 基础类和 OpenWrt 官方主题接口编写。
+Argon 本身又基于 **[luci-theme-material](https://github.com/LuttyYang/luci-theme-material)**
+（Copyright 2015 Lutty Yang）和 LuCI 的 Bootstrap 主题（Copyright 2008 Steven Barth、
+2008-2016 Jo-Philipp Wich、2012 David Menting），视觉方向来自
+[Argon Dashboard](https://demos.creative-tim.com/argon-dashboard/)。这一链条上的每一份作品
+都是 Apache License 2.0。
+
+完整的署名链和修改文件清单见 [NOTICE](NOTICE)。
+
+### 第三方素材
+
+包内的 **Google Sans**、**TypoGraphica** 字体和默认壁纸 `img/bg1.webp` 均取自 Argon，
+**不在**本项目的 Apache-2.0 许可范围内——商用或随固件分发前请先读 [NOTICE](NOTICE) 和
+[fonts/README.md](luci-theme-brutal/htdocs/luci-static/brutal/fonts/README.md)。
 
 ## 许可
 
-Apache License 2.0，见 [LICENSE](LICENSE)。
+Apache License 2.0，完整文本见 [LICENSE](LICENSE)。
 
-Copyright 2026 MinimaxFlora
+Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+
+部分版权归 2020 Jerrykuku、2015 Lutty Yang 及 OpenWrt LuCI 贡献者所有，
+详见 [NOTICE](NOTICE)。

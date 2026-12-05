@@ -1,3 +1,19 @@
+/*!
+ * LuCI Brutal Theme - settings page
+ * Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+ * Licensed to the public under the Apache License 2.0.
+ *
+ * MODIFIED FILE. Adapted from luci-theme-argon's argon-config.js: the form
+ * skeleton, the hex-colour option widget (expandHex and the <input
+ * type="color"> picker) and the appearance-mode option follow it. The section
+ * and option set, the wallpaper and branding editors, the labels and the
+ * uci schema ("brutal", replacing "argon") were rewritten for Brutal.
+ *
+ * luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+ * https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+ * See the NOTICE file at the repository root for the full attribution chain.
+ */
+
 'use strict';
 'require view';
 'require form';

@@ -118,18 +118,34 @@ sh .github/scripts/check_theme.sh
 | --- | --- | --- |
 | ![Dark](docs/screenshots/dark.png) | ![Dark login](docs/screenshots/login-dark.png) | ![Appearance](docs/screenshots/appearance.png) |
 
-## Credits
+## Credits and attribution
 
-Brutal borrows heavily from **[luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)** by
-[jerrykuku](https://github.com/jerrykuku): the sidebar structure, the settings page layout,
-the two login layouts, the wallpaper directory and the branding workflow are all modelled on it.
-The bundled **Google Sans** and **TypoGraphica** webfonts also come from Argon's
-`htdocs/luci-static/argon/fonts/`; check the font licenses before commercial redistribution.
+Brutal is a derivative work of **[luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)**
+by [jerrykuku](https://github.com/jerrykuku). The page skeleton, the sidebar and header
+markup, the login form, the appearance switcher and the settings page are adapted from it;
+those files carry a header naming the upstream work and the changes made to them.
 
-The theme is built on LuCI's Bootstrap base classes and the standard OpenWrt theme API.
+Argon itself builds on **[luci-theme-material](https://github.com/LuttyYang/luci-theme-material)**
+(Copyright 2015 Lutty Yang) and on LuCI's Bootstrap theme (Copyright 2008 Steven Barth,
+2008-2016 Jo-Philipp Wich, 2012 David Menting), and takes its visual direction from
+[Argon Dashboard](https://demos.creative-tim.com/argon-dashboard/). Every work in that chain
+is Apache License 2.0.
+
+The full attribution chain and the list of modified files live in [NOTICE](NOTICE).
+
+### Third-party assets
+
+The bundled **Google Sans** and **TypoGraphica** webfonts, and the default wallpaper
+`img/bg1.webp`, are reproduced from Argon. They are **not** covered by this project's
+Apache-2.0 grant — see [NOTICE](NOTICE) and
+[fonts/README.md](luci-theme-brutal/htdocs/luci-static/brutal/fonts/README.md) before
+redistributing commercially or inside a firmware image.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](LICENSE) for the full text.
 
-Copyright 2026 MinimaxFlora
+Copyright 2026 MinimaxFlora <zj18139624826@gmail.com>
+
+Portions copyright 2020 Jerrykuku, 2015 Lutty Yang and the OpenWrt LuCI contributors;
+see [NOTICE](NOTICE).

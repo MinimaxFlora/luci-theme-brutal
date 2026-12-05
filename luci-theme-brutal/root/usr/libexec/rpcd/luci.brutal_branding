@@ -6,6 +6,16 @@
 #
 # Branding assets: a square PNG favicon and a login logo. Files are stored
 # under fixed names so the theme can reference them without a manifest.
+#
+# MODIFIED FILE. Adapted from luci-theme-argon's luci.argon_branding: the rpcd
+# list/call dispatch, read_state(), the PNG header validation in validate_png()
+# and the JSON reply shapes come from it. The fixed target names (favicon.png,
+# logo.png instead of argon's token-upload flow) and the storage layout were
+# rewritten for Brutal.
+#
+# luci-theme-argon, Copyright 2020 Jerrykuku <jerrykuku@qq.com>
+# https://github.com/jerrykuku/luci-theme-argon - Apache License 2.0.
+# See the NOTICE file at the repository root for the full attribution chain.
 
 . /usr/share/libubox/jshn.sh
 
